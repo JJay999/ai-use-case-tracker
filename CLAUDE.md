@@ -22,7 +22,11 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │   ├── main.jsx              # entry point (BrowserRouter)
 │   └── index.css             # Tailwind import
 ├── supabase/
-│   └── migrations/           # all SQL: numbered .sql files (schema, triggers, RLS)
+│   └── migrations/           # all SQL, run in number order
+│       ├── 0001_schema.sql            # tables + checks
+│       ├── 0002_triggers.sql          # is_manager(), sign-up, updated_at, column guards
+│       ├── 0003_rls.sql               # grants + RLS policies
+│       └── 0004_seed_departments.sql  # Sales, Marketing, Finance, HR, IT
 ├── .env.example              # template for .env (no values)
 ├── index.html
 ├── vite.config.js
@@ -40,10 +44,30 @@ npm run build        # production build into dist/
 
 ## Database tables (keep these exact names)
 
+All ids and foreign keys are `uuid`. Table ids default to `gen_random_uuid()`.
+
 - **departments**(id, name)
 - **profiles**(id, full_name, department_id, role default `'employee'`, created_at)
   - `id` = the user's `auth.users.id`
 - **use_cases**(id, user_id, title, problem, ai_tool, department_id, hours_saved_per_week, status default `'Idea'`, manager_comment, created_at, updated_at)
+  - `user_id` → `profiles.id`; `department_id` → `departments.id` (both tables)
+  - `ai_tool` ∈ ChatGPT, Claude, Copilot, Gemini, Other
+  - `status` ∈ Idea, Testing, In use, Rejected
+  - `hours_saved_per_week` >= 0
+
+## Database security (how the rules are enforced)
+
+- **Apply migrations** by running the files in `supabase/migrations/` in number order in the Supabase SQL editor. Each file is safe to run again.
+- **Sign-up:** trigger `on_auth_user_created` (on `auth.users`) creates the profile from the sign-up data `full_name` and `department_id` (a department uuid as text; a missing or unknown one is saved as empty); `role` is always `'employee'`. The frontend passes these in `supabase.auth.signUp({ email, password, options: { data: { full_name, department_id } } })`.
+- **`public.is_manager()`:** helper used by policies and triggers.
+- **RLS:**
+  - departments: anyone (also not logged in, for the sign-up dropdown) can read; nobody can change from the app.
+  - profiles: read own, managers read all; update own; no insert/delete from the app.
+  - use_cases: employees read/create/update/delete only their own; managers read all and update all.
+- **Column guard triggers** (RLS is per row, these are per column). They apply only to app requests (roles `authenticated`/`anon`), not to the dashboard:
+  - `guard_profile_columns`: `role` cannot be changed from the app.
+  - `guard_use_case_columns`: a non-manager's new use case gets status `'Idea'` and no comment; non-managers cannot change `status`/`manager_comment`; managers can only change `status`/`manager_comment` on other people's use cases; `user_id` can never change.
+- **`set_updated_at`:** sets `use_cases.updated_at` on every update.
 
 ## Roles
 
@@ -56,7 +80,7 @@ npm run build        # production build into dist/
 - **Employees can never change `status` or `manager_comment`.** Enforce this with a trigger and RLS, not just by hiding fields in the UI.
 - **Users can never change their own `role`.**
 - **Only the anon/publishable key goes in the frontend.** Never use, request, or write the `service_role` key anywhere: not in code, `.env`, docs, or SQL.
-- **All SQL goes in `supabase/migrations/`** as numbered files (e.g. `001_schema.sql`, `002_rls.sql`, `003_triggers.sql`). Never change the database only through the dashboard SQL editor without saving the SQL here.
+- **All SQL goes in `supabase/migrations/`** as numbered files (`0001_...sql`, `0002_...sql`, ...); a change to an existing database goes in a new file with the next number. Never change the database only through the dashboard SQL editor without saving the SQL here.
 - **Never commit `.env`.** It is in `.gitignore`. Only `.env.example` (no values) is committed.
 - **One branch per feature** (`feature/<name>`), merged into `main` only through a GitHub pull request. `main` must always be deployable (`npm run build` passes).
 - **Commit often** with clear, descriptive messages.
