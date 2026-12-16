@@ -4,6 +4,9 @@ import ProtectedRoute, { GuestOnlyRoute } from './components/ProtectedRoute'
 import Login from './pages/Login'
 import SignUp from './pages/SignUp'
 import MyUseCases from './pages/MyUseCases'
+import NewUseCase from './pages/NewUseCase'
+import UseCaseDetail from './pages/UseCaseDetail'
+import EditUseCase from './pages/EditUseCase'
 
 export default function App() {
   return (
@@ -18,6 +21,9 @@ export default function App() {
         {/* Behind login */}
         <Route element={<ProtectedRoute />}>
           <Route path="/use-cases" element={<MyUseCases />} />
+          <Route path="/use-cases/new" element={<NewUseCase />} />
+          <Route path="/use-cases/:id" element={<UseCaseDetail />} />
+          <Route path="/use-cases/:id/edit" element={<EditUseCase />} />
         </Route>
 
         {/* "/" and unknown paths: go to My use cases (or /login if not logged in) */}
