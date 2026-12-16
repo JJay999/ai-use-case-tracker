@@ -6,7 +6,9 @@ const AuthContext = createContext(null)
 // Keeps track of the logged-in user (session) and their row in `profiles`.
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
-  const [profile, setProfile] = useState(null)
+  // The profile together with the user id it belongs to, so we can tell
+  // when the profile of the current user is still loading.
+  const [profileState, setProfileState] = useState({ userId: null, data: null })
   const [loading, setLoading] = useState(true)
 
   // 1. Load the current session once, then listen for login / logout.
@@ -28,10 +30,7 @@ export function AuthProvider({ children }) {
   // 2. Whenever the user changes, load their profile (RLS: only their own row).
   const userId = session?.user?.id
   useEffect(() => {
-    if (!userId) {
-      setProfile(null)
-      return
-    }
+    if (!userId) return
     let cancelled = false
     supabase
       .from('profiles')
@@ -41,7 +40,7 @@ export function AuthProvider({ children }) {
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) console.error('Could not load profile:', error.message)
-        setProfile(data ?? null)
+        setProfileState({ userId, data: data ?? null })
       })
     return () => {
       cancelled = true
@@ -49,6 +48,10 @@ export function AuthProvider({ children }) {
   }, [userId])
 
   const user = session?.user ?? null
+  const profile = userId && profileState.userId === userId ? profileState.data : null
+  const profileLoading = !!userId && profileState.userId !== userId
+  // For showing or hiding manager pages only (UX). The database decides what a manager may do.
+  const isManager = profile?.role === 'manager'
   const displayName =
     profile?.full_name || user?.user_metadata?.full_name || user?.email || ''
 
@@ -56,6 +59,8 @@ export function AuthProvider({ children }) {
     session,
     user,
     profile,
+    profileLoading,
+    isManager,
     displayName,
     loading,
     signOut: () => supabase.auth.signOut(),
