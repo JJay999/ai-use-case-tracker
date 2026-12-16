@@ -81,6 +81,7 @@ npm run build        # production build into dist/
 
 - **Hours saved per week:** sum of `hours_saved_per_week` over use cases with status `'In use'` only.
 - **Use cases per status:** count of all use cases for each of Idea, Testing, In use, Rejected (zeros shown), plus the total.
+- **Hours saved per week by department:** table of `hours_saved_per_week` summed per department over `'In use'` use cases only; every department is listed (0 if none), "No department" is added when such use cases save hours; highest first.
 
 ## Routes
 

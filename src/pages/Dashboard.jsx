@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import StatCard from '../components/StatCard'
 import { ErrorMessage } from '../components/FormUi'
+import { useDepartments } from '../hooks/useDepartments'
 import { formatHours, STATUSES } from '../lib/useCaseOptions'
 
 // Hours saved only count use cases that are actually 'In use'.
@@ -17,6 +18,29 @@ function countByStatus(rows) {
     status,
     count: rows.filter((uc) => uc.status === status).length,
   }))
+}
+
+// Hours saved per week per department. Like the total, only 'In use' use cases count.
+// Every department is listed (0 if nothing is in use there); use cases without a
+// department are added as "No department" when they save hours. Highest first.
+function hoursByDepartment(rows, departments) {
+  const totals = new Map(departments.map((d) => [d.id, { name: d.name, hours: 0 }]))
+  let noDepartment = 0
+  for (const uc of rows) {
+    if (uc.status !== 'In use') continue
+    const hours = Number(uc.hours_saved_per_week)
+    if (!uc.department_id) {
+      noDepartment += hours
+      continue
+    }
+    if (!totals.has(uc.department_id)) {
+      totals.set(uc.department_id, { name: uc.department?.name ?? 'Unknown', hours: 0 })
+    }
+    totals.get(uc.department_id).hours += hours
+  }
+  const list = [...totals.values()]
+  if (noDepartment > 0) list.push({ name: 'No department', hours: noDepartment })
+  return list.sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name))
 }
 
 // Small two-column table used by the breakdown cards.
@@ -37,6 +61,11 @@ function BreakdownTable({ items }) {
 
 // Manager page: company-wide numbers. RLS lets only managers read everyone's use cases.
 export default function Dashboard() {
+  const {
+    departments,
+    loading: departmentsLoading,
+    error: departmentsError,
+  } = useDepartments()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -45,7 +74,9 @@ export default function Dashboard() {
     let cancelled = false
     supabase
       .from('use_cases')
-      .select('id, status, hours_saved_per_week')
+      .select(
+        'id, status, hours_saved_per_week, department_id, department:departments!use_cases_department_id_fkey(name)',
+      )
       .then(({ data, error: loadError }) => {
         if (cancelled) return
         if (loadError) {
@@ -68,7 +99,7 @@ export default function Dashboard() {
         <p className="text-slate-600">How much time AI saves across the company.</p>
       </div>
 
-      <ErrorMessage>{error}</ErrorMessage>
+      <ErrorMessage>{error || departmentsError}</ErrorMessage>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
@@ -89,6 +120,20 @@ export default function Dashboard() {
             items={countByStatus(rows).map(({ status, count }) => ({
               label: status,
               value: count.toLocaleString(),
+            }))}
+          />
+        </StatCard>
+
+        <StatCard
+          label="Hours saved per week by department"
+          hint="Only use cases with status “In use”"
+          loading={loading || departmentsLoading}
+          error={!!error || !!departmentsError}
+        >
+          <BreakdownTable
+            items={hoursByDepartment(rows, departments).map(({ name, hours }) => ({
+              label: name,
+              value: formatHours(hours),
             }))}
           />
         </StatCard>
