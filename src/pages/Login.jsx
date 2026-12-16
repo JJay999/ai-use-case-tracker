@@ -81,8 +81,8 @@ export default function Login() {
 
       <section className="mx-auto w-full max-w-md rounded-xl border-2 border-dashed border-amber-300 bg-amber-50 p-4">
         <h2 className="mb-2 font-semibold text-amber-900">Demo manager account</h2>
-        <p className="font-mono text-sm text-amber-900">email: (coming soon)</p>
-        <p className="font-mono text-sm text-amber-900">password: (coming soon)</p>
+        <p className="font-mono text-sm text-amber-900">email: manager@demo.com</p>
+        <p className="font-mono text-sm text-amber-900">password: Manager123!</p>
       </section>
     </div>
   )

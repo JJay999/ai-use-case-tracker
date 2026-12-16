@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 const REPO_URL = 'https://github.com/JJay999/ai-use-case-tracker'
 
 function NavBar() {
-  const { user, displayName, signOut } = useAuth()
+  const { user, displayName, isManager, signOut } = useAuth()
   const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
 
@@ -28,6 +28,11 @@ function NavBar() {
             <Link to="/use-cases" className="text-sm text-slate-600 hover:text-slate-900">
               My use cases
             </Link>
+            {isManager && (
+              <Link to="/review" className="text-sm text-slate-600 hover:text-slate-900">
+                Review
+              </Link>
+            )}
             <span className="hidden text-sm text-slate-500 sm:inline">
               Logged in as <span className="font-medium text-slate-800">{displayName}</span>
             </span>

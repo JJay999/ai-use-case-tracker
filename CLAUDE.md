@@ -18,12 +18,13 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 ├── src/
 │   ├── components/
 │   │   ├── Layout.jsx         # top nav (user name + Log out) and footer (GitHub link) on every page
-│   │   ├── ProtectedRoute.jsx # ProtectedRoute (-> /login) and GuestOnlyRoute (-> /use-cases)
+│   │   ├── ProtectedRoute.jsx # ProtectedRoute (-> /login), ManagerRoute (-> /use-cases), GuestOnlyRoute (-> /use-cases)
+│   │   ├── ReviewItem.jsx     # one row on /review; expands to change status + manager_comment
 │   │   ├── FormUi.jsx         # shared form pieces (card, field, error/success boxes)
 │   │   ├── UseCaseForm.jsx    # new/edit form + validation (sends only the 5 editable fields)
 │   │   └── StatusBadge.jsx    # coloured badge for Idea / Testing / In use / Rejected
 │   ├── context/
-│   │   └── AuthContext.jsx    # session + profile; use the useAuth() hook
+│   │   └── AuthContext.jsx    # session + profile; useAuth() gives user, profile, profileLoading, isManager
 │   ├── hooks/
 │   │   ├── useDepartments.js  # loads the departments list
 │   │   └── useOwnUseCase.js   # loads one of the logged-in user's own use cases
@@ -37,7 +38,8 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │   │   ├── MyUseCases.jsx    # /use-cases: list of the user's own use cases
 │   │   ├── NewUseCase.jsx    # /use-cases/new
 │   │   ├── UseCaseDetail.jsx # /use-cases/:id: details, read-only status + comment, Edit, Delete
-│   │   └── EditUseCase.jsx   # /use-cases/:id/edit
+│   │   ├── EditUseCase.jsx   # /use-cases/:id/edit
+│   │   └── Review.jsx        # /review (managers): all use cases, status + department filters
 │   ├── App.jsx               # routes
 │   ├── main.jsx              # entry point (BrowserRouter)
 │   └── index.css             # Tailwind import
@@ -69,6 +71,8 @@ npm run build        # production build into dist/
 - `/use-cases`, `/use-cases/new`, `/use-cases/:id`, `/use-cases/:id/edit`: behind login (logged out -> `/login`). New protected pages go inside `<ProtectedRoute />` in `App.jsx`.
 - The employee pages always filter on `user_id = <logged-in user>`. Managers can read everyone's rows through RLS, but "My use cases" shows only their own.
 - Employee forms send only `title`, `problem`, `ai_tool`, `department_id`, `hours_saved_per_week` (plus `user_id` on insert). They never send `status` or `manager_comment`.
+- `/review`: managers only (`<ManagerRoute />` inside `<ProtectedRoute />`; others -> `/use-cases`). The "Review" nav link shows only when `profile.role = 'manager'`. Filters are kept in the URL (`?status=…&department=<uuid>`). Saving a review sends only `status` and `manager_comment`. Hiding the page is UX only: RLS and the guard trigger are the real protection.
+- **Demo manager account** (shown on the login page): `manager@demo.com` / `Manager123!`. It is a normal Supabase user whose `role` was set to `manager` by hand in the dashboard.
 - `/` and unknown paths -> `/use-cases`.
 
 ## Database tables (keep these exact names)
