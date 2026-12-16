@@ -13,6 +13,10 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 
 ```
 .
+├── .claude/
+│   └── skills/
+│       └── new-dashboard-card/
+│           └── SKILL.md      # how to add one card to the manager dashboard
 ├── public/
 │   └── _redirects           # Netlify SPA fallback: /*  /index.html  200
 ├── src/
@@ -64,6 +68,11 @@ cp .env.example .env # then fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev          # dev server at http://localhost:5173
 npm run build        # production build into dist/
 ```
+
+## Claude Code skills
+
+- **`new-dashboard-card`** (`.claude/skills/new-dashboard-card/SKILL.md`): adds ONE number/card to the manager dashboard (`src/pages/Dashboard.jsx` + `src/components/StatCard.jsx`, created on first use). Use it with `/new-dashboard-card <what the card should show>`. Key rule: hours-saved totals count only use cases with status `'In use'`.
+- The dashboard is not built yet. The skill creates it the first time it is used.
 
 ## Routes
 
