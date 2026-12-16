@@ -16,8 +16,19 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 ├── public/
 │   └── _redirects           # Netlify SPA fallback: /*  /index.html  200
 ├── src/
+│   ├── components/
+│   │   ├── Layout.jsx         # top nav (user name + Log out) and footer (GitHub link) on every page
+│   │   ├── ProtectedRoute.jsx # ProtectedRoute (-> /login) and GuestOnlyRoute (-> /use-cases)
+│   │   └── FormUi.jsx         # shared form pieces (card, field, error/success boxes)
+│   ├── context/
+│   │   └── AuthContext.jsx    # session + profile; use the useAuth() hook
 │   ├── lib/
-│   │   └── supabaseClient.js # the single Supabase client (reads VITE_ env vars)
+│   │   ├── supabaseClient.js # the single Supabase client (reads VITE_ env vars)
+│   │   └── authErrors.js     # Supabase auth errors -> clear messages
+│   ├── pages/
+│   │   ├── Login.jsx         # /login (+ "Demo manager account" box)
+│   │   ├── SignUp.jsx        # /signup (department dropdown from departments table)
+│   │   └── MyUseCases.jsx    # /use-cases (placeholder, behind login)
 │   ├── App.jsx               # routes
 │   ├── main.jsx              # entry point (BrowserRouter)
 │   └── index.css             # Tailwind import
@@ -41,6 +52,12 @@ cp .env.example .env # then fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev          # dev server at http://localhost:5173
 npm run build        # production build into dist/
 ```
+
+## Routes
+
+- `/login`, `/signup`: only when logged out (logged in -> `/use-cases`).
+- `/use-cases`: behind login (logged out -> `/login`). New protected pages go inside `<ProtectedRoute />` in `App.jsx`.
+- `/` and unknown paths -> `/use-cases`.
 
 ## Database tables (keep these exact names)
 
