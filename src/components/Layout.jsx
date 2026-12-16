@@ -29,9 +29,14 @@ function NavBar() {
               My use cases
             </Link>
             {isManager && (
-              <Link to="/review" className="text-sm text-slate-600 hover:text-slate-900">
-                Review
-              </Link>
+              <>
+                <Link to="/review" className="text-sm text-slate-600 hover:text-slate-900">
+                  Review
+                </Link>
+                <Link to="/dashboard" className="text-sm text-slate-600 hover:text-slate-900">
+                  Dashboard
+                </Link>
+              </>
             )}
             <span className="hidden text-sm text-slate-500 sm:inline">
               Logged in as <span className="font-medium text-slate-800">{displayName}</span>

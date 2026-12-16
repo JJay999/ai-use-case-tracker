@@ -26,7 +26,8 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │   │   ├── ReviewItem.jsx     # one row on /review; expands to change status + manager_comment
 │   │   ├── FormUi.jsx         # shared form pieces (card, field, error/success boxes)
 │   │   ├── UseCaseForm.jsx    # new/edit form + validation (sends only the 5 editable fields)
-│   │   └── StatusBadge.jsx    # coloured badge for Idea / Testing / In use / Rejected
+│   │   ├── StatusBadge.jsx    # coloured badge for Idea / Testing / In use / Rejected
+│   │   └── StatCard.jsx       # one dashboard card (label, value or small table, hint, loading/error)
 │   ├── context/
 │   │   └── AuthContext.jsx    # session + profile; useAuth() gives user, profile, profileLoading, isManager
 │   ├── hooks/
@@ -43,7 +44,8 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │   │   ├── NewUseCase.jsx    # /use-cases/new
 │   │   ├── UseCaseDetail.jsx # /use-cases/:id: details, read-only status + comment, Edit, Delete
 │   │   ├── EditUseCase.jsx   # /use-cases/:id/edit
-│   │   └── Review.jsx        # /review (managers): all use cases, status + department filters
+│   │   ├── Review.jsx        # /review (managers): all use cases, status + department filters
+│   │   └── Dashboard.jsx     # /dashboard (managers): company-wide cards, one shared use_cases load
 │   ├── App.jsx               # routes
 │   ├── main.jsx              # entry point (BrowserRouter)
 │   └── index.css             # Tailwind import
@@ -72,7 +74,12 @@ npm run build        # production build into dist/
 ## Claude Code skills
 
 - **`new-dashboard-card`** (`.claude/skills/new-dashboard-card/SKILL.md`): adds ONE number/card to the manager dashboard (`src/pages/Dashboard.jsx` + `src/components/StatCard.jsx`, created on first use). Use it with `/new-dashboard-card <what the card should show>`. Key rule: hours-saved totals count only use cases with status `'In use'`.
-- The dashboard is not built yet. The skill creates it the first time it is used.
+
+## Dashboard cards
+
+`/dashboard` loads `use_cases` once (read-only) and each card is computed from those rows in `Dashboard.jsx`.
+
+- **Hours saved per week:** sum of `hours_saved_per_week` over use cases with status `'In use'` only.
 
 ## Routes
 
@@ -81,6 +88,7 @@ npm run build        # production build into dist/
 - The employee pages always filter on `user_id = <logged-in user>`. Managers can read everyone's rows through RLS, but "My use cases" shows only their own.
 - Employee forms send only `title`, `problem`, `ai_tool`, `department_id`, `hours_saved_per_week` (plus `user_id` on insert). They never send `status` or `manager_comment`.
 - `/review`: managers only (`<ManagerRoute />` inside `<ProtectedRoute />`; others -> `/use-cases`). The "Review" nav link shows only when `profile.role = 'manager'`. Filters are kept in the URL (`?status=…&department=<uuid>`). Saving a review sends only `status` and `manager_comment`. Hiding the page is UX only: RLS and the guard trigger are the real protection.
+- `/dashboard`: managers only (same `<ManagerRoute />` block as `/review`). The "Dashboard" nav link sits next to "Review" and shows only for managers. Read-only: it never writes to the database.
 - **Demo manager account** (shown on the login page): `manager@demo.com` / `Manager123!`. It is a normal Supabase user whose `role` was set to `manager` by hand in the dashboard.
 - `/` and unknown paths -> `/use-cases`.
 
