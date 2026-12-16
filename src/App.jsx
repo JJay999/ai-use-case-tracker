@@ -1,12 +1,13 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
-import ProtectedRoute, { GuestOnlyRoute } from './components/ProtectedRoute'
+import ProtectedRoute, { GuestOnlyRoute, ManagerRoute } from './components/ProtectedRoute'
 import Login from './pages/Login'
 import SignUp from './pages/SignUp'
 import MyUseCases from './pages/MyUseCases'
 import NewUseCase from './pages/NewUseCase'
 import UseCaseDetail from './pages/UseCaseDetail'
 import EditUseCase from './pages/EditUseCase'
+import Review from './pages/Review'
 
 export default function App() {
   return (
@@ -24,6 +25,11 @@ export default function App() {
           <Route path="/use-cases/new" element={<NewUseCase />} />
           <Route path="/use-cases/:id" element={<UseCaseDetail />} />
           <Route path="/use-cases/:id/edit" element={<EditUseCase />} />
+
+          {/* Managers only (employees -> /use-cases) */}
+          <Route element={<ManagerRoute />}>
+            <Route path="/review" element={<Review />} />
+          </Route>
         </Route>
 
         {/* "/" and unknown paths: go to My use cases (or /login if not logged in) */}
