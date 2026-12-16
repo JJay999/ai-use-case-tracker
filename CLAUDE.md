@@ -46,7 +46,8 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │       ├── 0001_schema.sql            # tables + checks
 │       ├── 0002_triggers.sql          # is_manager(), sign-up, updated_at, column guards
 │       ├── 0003_rls.sql               # grants + RLS policies
-│       └── 0004_seed_departments.sql  # Sales, Marketing, Finance, HR, IT
+│       ├── 0004_seed_departments.sql  # Sales, Marketing, Finance, HR, IT
+│       └── 0005_require_use_case_problem.sql  # use_cases.problem required (not null, not blank)
 ├── .env.example              # template for .env (no values)
 ├── index.html
 ├── vite.config.js
@@ -82,6 +83,7 @@ All ids and foreign keys are `uuid`. Table ids default to `gen_random_uuid()`.
   - `ai_tool` ∈ ChatGPT, Claude, Copilot, Gemini, Other
   - `status` ∈ Idea, Testing, In use, Rejected
   - `hours_saved_per_week` >= 0
+  - `title` and `problem` are required (not null, not blank)
 
 ## Database security (how the rules are enforced)
 
