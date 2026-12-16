@@ -19,16 +19,25 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │   ├── components/
 │   │   ├── Layout.jsx         # top nav (user name + Log out) and footer (GitHub link) on every page
 │   │   ├── ProtectedRoute.jsx # ProtectedRoute (-> /login) and GuestOnlyRoute (-> /use-cases)
-│   │   └── FormUi.jsx         # shared form pieces (card, field, error/success boxes)
+│   │   ├── FormUi.jsx         # shared form pieces (card, field, error/success boxes)
+│   │   ├── UseCaseForm.jsx    # new/edit form + validation (sends only the 5 editable fields)
+│   │   └── StatusBadge.jsx    # coloured badge for Idea / Testing / In use / Rejected
 │   ├── context/
 │   │   └── AuthContext.jsx    # session + profile; use the useAuth() hook
+│   ├── hooks/
+│   │   ├── useDepartments.js  # loads the departments list
+│   │   └── useOwnUseCase.js   # loads one of the logged-in user's own use cases
 │   ├── lib/
 │   │   ├── supabaseClient.js # the single Supabase client (reads VITE_ env vars)
-│   │   └── authErrors.js     # Supabase auth errors -> clear messages
+│   │   ├── authErrors.js     # Supabase auth errors -> clear messages
+│   │   └── useCaseOptions.js # AI_TOOLS, STATUSES (match the DB checks), formatting helpers
 │   ├── pages/
 │   │   ├── Login.jsx         # /login (+ "Demo manager account" box)
 │   │   ├── SignUp.jsx        # /signup (department dropdown from departments table)
-│   │   └── MyUseCases.jsx    # /use-cases (placeholder, behind login)
+│   │   ├── MyUseCases.jsx    # /use-cases: list of the user's own use cases
+│   │   ├── NewUseCase.jsx    # /use-cases/new
+│   │   ├── UseCaseDetail.jsx # /use-cases/:id: details, read-only status + comment, Edit, Delete
+│   │   └── EditUseCase.jsx   # /use-cases/:id/edit
 │   ├── App.jsx               # routes
 │   ├── main.jsx              # entry point (BrowserRouter)
 │   └── index.css             # Tailwind import
@@ -56,7 +65,9 @@ npm run build        # production build into dist/
 ## Routes
 
 - `/login`, `/signup`: only when logged out (logged in -> `/use-cases`).
-- `/use-cases`: behind login (logged out -> `/login`). New protected pages go inside `<ProtectedRoute />` in `App.jsx`.
+- `/use-cases`, `/use-cases/new`, `/use-cases/:id`, `/use-cases/:id/edit`: behind login (logged out -> `/login`). New protected pages go inside `<ProtectedRoute />` in `App.jsx`.
+- The employee pages always filter on `user_id = <logged-in user>`. Managers can read everyone's rows through RLS, but "My use cases" shows only their own.
+- Employee forms send only `title`, `problem`, `ai_tool`, `department_id`, `hours_saved_per_week` (plus `user_id` on insert). They never send `status` or `manager_comment`.
 - `/` and unknown paths -> `/use-cases`.
 
 ## Database tables (keep these exact names)
