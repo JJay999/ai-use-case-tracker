@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { useDepartments } from '../hooks/useDepartments'
 import { authErrorMessage } from '../lib/authErrors'
 import {
   AuthCard,
@@ -16,9 +17,12 @@ const MIN_PASSWORD_LENGTH = 6
 export default function SignUp() {
   const navigate = useNavigate()
 
-  const [departments, setDepartments] = useState([])
-  const [departmentsError, setDepartmentsError] = useState('')
-  const [loadingDepartments, setLoadingDepartments] = useState(true)
+  // Department dropdown (readable without login, see 0003_rls.sql).
+  const {
+    departments,
+    loading: loadingDepartments,
+    error: departmentsError,
+  } = useDepartments()
 
   const [fullName, setFullName] = useState('')
   const [departmentId, setDepartmentId] = useState('')
@@ -28,24 +32,6 @@ export default function SignUp() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [submitting, setSubmitting] = useState(false)
-
-  // Load the department dropdown (readable without login, see 0003_rls.sql).
-  useEffect(() => {
-    supabase
-      .from('departments')
-      .select('id, name')
-      .order('name')
-      .then(({ data, error: loadError }) => {
-        if (loadError) {
-          // Shows the real reason in the browser console (F12), e.g. "Invalid API key".
-          console.error('Could not load departments:', loadError)
-          setDepartmentsError('Could not load the departments. Please refresh the page.')
-        } else {
-          setDepartments(data)
-        }
-        setLoadingDepartments(false)
-      })
-  }, [])
 
   async function handleSubmit(event) {
     event.preventDefault()
