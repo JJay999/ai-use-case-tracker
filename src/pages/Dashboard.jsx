@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import StatCard from '../components/StatCard'
 import { ErrorMessage } from '../components/FormUi'
 import { useDepartments } from '../hooks/useDepartments'
-import { formatHours, STATUSES } from '../lib/useCaseOptions'
+import { AI_TOOLS, formatHours, STATUSES } from '../lib/useCaseOptions'
 
 // Hours saved only count use cases that are actually 'In use'.
 function totalHoursInUse(rows) {
@@ -43,6 +43,15 @@ function hoursByDepartment(rows, departments) {
   return list.sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name))
 }
 
+// Number of use cases per AI tool (all statuses), most used first.
+// Every tool from AI_TOOLS is listed; ties keep the AI_TOOLS order.
+function countByTool(rows) {
+  return AI_TOOLS.map((tool) => ({
+    tool,
+    count: rows.filter((uc) => uc.ai_tool === tool).length,
+  })).sort((a, b) => b.count - a.count)
+}
+
 // Small two-column table used by the breakdown cards.
 function BreakdownTable({ items }) {
   return (
@@ -75,7 +84,7 @@ export default function Dashboard() {
     supabase
       .from('use_cases')
       .select(
-        'id, status, hours_saved_per_week, department_id, department:departments!use_cases_department_id_fkey(name)',
+        'id, status, ai_tool, hours_saved_per_week, department_id, department:departments!use_cases_department_id_fkey(name)',
       )
       .then(({ data, error: loadError }) => {
         if (cancelled) return
@@ -134,6 +143,20 @@ export default function Dashboard() {
             items={hoursByDepartment(rows, departments).map(({ name, hours }) => ({
               label: name,
               value: formatHours(hours),
+            }))}
+          />
+        </StatCard>
+
+        <StatCard
+          label="Most used AI tools"
+          hint="Number of use cases per tool, all statuses"
+          loading={loading}
+          error={!!error}
+        >
+          <BreakdownTable
+            items={countByTool(rows).map(({ tool, count }) => ({
+              label: tool,
+              value: count.toLocaleString(),
             }))}
           />
         </StatCard>
