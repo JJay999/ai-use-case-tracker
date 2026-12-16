@@ -44,10 +44,13 @@ npm run build        # production build into dist/
 
 ## Database tables (keep these exact names)
 
+All ids and foreign keys are `uuid`. Table ids default to `gen_random_uuid()`.
+
 - **departments**(id, name)
 - **profiles**(id, full_name, department_id, role default `'employee'`, created_at)
   - `id` = the user's `auth.users.id`
 - **use_cases**(id, user_id, title, problem, ai_tool, department_id, hours_saved_per_week, status default `'Idea'`, manager_comment, created_at, updated_at)
+  - `user_id` → `profiles.id`; `department_id` → `departments.id` (both tables)
   - `ai_tool` ∈ ChatGPT, Claude, Copilot, Gemini, Other
   - `status` ∈ Idea, Testing, In use, Rejected
   - `hours_saved_per_week` >= 0
@@ -55,7 +58,7 @@ npm run build        # production build into dist/
 ## Database security (how the rules are enforced)
 
 - **Apply migrations** by running the files in `supabase/migrations/` in number order in the Supabase SQL editor. Each file is safe to run again.
-- **Sign-up:** trigger `on_auth_user_created` (on `auth.users`) creates the profile from the sign-up data `full_name` and `department_id`; `role` is always `'employee'`. The frontend passes these in `supabase.auth.signUp({ email, password, options: { data: { full_name, department_id } } })`.
+- **Sign-up:** trigger `on_auth_user_created` (on `auth.users`) creates the profile from the sign-up data `full_name` and `department_id` (a department uuid as text; a missing or unknown one is saved as empty); `role` is always `'employee'`. The frontend passes these in `supabase.auth.signUp({ email, password, options: { data: { full_name, department_id } } })`.
 - **`public.is_manager()`:** helper used by policies and triggers.
 - **RLS:**
   - departments: anyone (also not logged in, for the sign-up dropdown) can read; nobody can change from the app.

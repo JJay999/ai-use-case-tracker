@@ -48,12 +48,14 @@ set search_path = ''
 as $$
 declare
   dept_text text := trim(new.raw_user_meta_data ->> 'department_id');
-  dept_id   bigint;
+  dept_id   uuid;
 begin
-  if dept_text ~ '^[0-9]{1,18}$' then
+  -- Only cast to uuid if the text really looks like a uuid,
+  -- otherwise the cast would raise an error and block the sign-up.
+  if dept_text ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
     select d.id into dept_id
     from public.departments d
-    where d.id = dept_text::bigint;
+    where d.id = dept_text::uuid;
   end if;
 
   insert into public.profiles (id, full_name, department_id, role)

@@ -4,7 +4,7 @@
 
 -- Departments (Sales, Marketing, ...). Filled by 0004_seed_departments.sql.
 create table if not exists public.departments (
-  id   bigint generated always as identity primary key,
+  id   uuid primary key default gen_random_uuid(),
   name text not null unique check (length(trim(name)) > 0)
 );
 
@@ -13,7 +13,7 @@ create table if not exists public.departments (
 create table if not exists public.profiles (
   id            uuid primary key references auth.users (id) on delete cascade,
   full_name     text,
-  department_id bigint references public.departments (id) on delete set null,
+  department_id uuid references public.departments (id) on delete set null,
   role          text not null default 'employee'
                 check (role in ('employee', 'manager')),
   created_at    timestamptz not null default now()
@@ -21,14 +21,14 @@ create table if not exists public.profiles (
 
 -- Use cases logged by employees and reviewed by managers.
 create table if not exists public.use_cases (
-  id                   bigint generated always as identity primary key,
+  id                   uuid primary key default gen_random_uuid(),
   user_id              uuid not null default auth.uid()
                        references public.profiles (id) on delete cascade,
   title                text not null check (length(trim(title)) > 0),
   problem              text,
   ai_tool              text not null
                        check (ai_tool in ('ChatGPT', 'Claude', 'Copilot', 'Gemini', 'Other')),
-  department_id        bigint references public.departments (id) on delete set null,
+  department_id        uuid references public.departments (id) on delete set null,
   hours_saved_per_week numeric(6, 1) not null default 0
                        check (hours_saved_per_week >= 0),
   status               text not null default 'Idea'
