@@ -37,6 +37,8 @@ export default function SignUp() {
       .order('name')
       .then(({ data, error: loadError }) => {
         if (loadError) {
+          // Shows the real reason in the browser console (F12), e.g. "Invalid API key".
+          console.error('Could not load departments:', loadError)
           setDepartmentsError('Could not load the departments. Please refresh the page.')
         } else {
           setDepartments(data)
