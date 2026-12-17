@@ -55,7 +55,8 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │       ├── 0002_triggers.sql          # is_manager(), sign-up, updated_at, column guards
 │       ├── 0003_rls.sql               # grants + RLS policies
 │       ├── 0004_seed_departments.sql  # Sales, Marketing, Finance, HR, IT
-│       └── 0005_require_use_case_problem.sql  # use_cases.problem required (not null, not blank)
+│       ├── 0005_require_use_case_problem.sql  # use_cases.problem required (not null, not blank)
+│       └── 0006_sample_data.sql       # 17 sample use cases for the dashboard (needs the 3 sample users)
 ├── .env.example              # template for .env (no values)
 ├── index.html
 ├── vite.config.js
@@ -112,6 +113,7 @@ All ids and foreign keys are `uuid`. Table ids default to `gen_random_uuid()`.
 ## Database security (how the rules are enforced)
 
 - **Apply migrations** by running the files in `supabase/migrations/` in number order in the Supabase SQL editor. Each file is safe to run again.
+- **Sample data (`0006_sample_data.sql`):** 17 use cases spread over `employee1@test.com`, `employee2@test.com` and `manager@demo.com` (looked up in `auth.users`), all 5 departments, all AI tools and statuses (10 'In use'). Sign those users up through the app first; the file stops with an error naming any user or profile that is missing. Rows whose title already exists are skipped. What these rows add to the dashboard (on top of any other use cases): 46.5 h/week in use; statuses Idea 2 / Testing 3 / In use 10 / Rejected 2; by department IT 15, Finance 10.5, Marketing 8.5, Sales 7, HR 5.5; tools ChatGPT 5, Claude 4, Copilot 3, Gemini 3, Other 2.
 - **Sign-up:** trigger `on_auth_user_created` (on `auth.users`) creates the profile from the sign-up data `full_name` and `department_id` (a department uuid as text; a missing or unknown one is saved as empty); `role` is always `'employee'`. The frontend passes these in `supabase.auth.signUp({ email, password, options: { data: { full_name, department_id } } })`.
 - **`public.is_manager()`:** helper used by policies and triggers.
 - **RLS:**
