@@ -8,6 +8,7 @@ import NewUseCase from './pages/NewUseCase'
 import UseCaseDetail from './pages/UseCaseDetail'
 import EditUseCase from './pages/EditUseCase'
 import Review from './pages/Review'
+import Dashboard from './pages/Dashboard'
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
           {/* Managers only (employees -> /use-cases) */}
           <Route element={<ManagerRoute />}>
             <Route path="/review" element={<Review />} />
+            <Route path="/dashboard" element={<Dashboard />} />
           </Route>
         </Route>
 

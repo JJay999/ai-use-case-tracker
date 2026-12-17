@@ -13,6 +13,10 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 
 ```
 .
+├── .claude/
+│   └── skills/
+│       └── new-dashboard-card/
+│           └── SKILL.md      # how to add one card to the manager dashboard
 ├── public/
 │   └── _redirects           # Netlify SPA fallback: /*  /index.html  200
 ├── src/
@@ -22,7 +26,8 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │   │   ├── ReviewItem.jsx     # one row on /review; expands to change status + manager_comment
 │   │   ├── FormUi.jsx         # shared form pieces (card, field, error/success boxes)
 │   │   ├── UseCaseForm.jsx    # new/edit form + validation (sends only the 5 editable fields)
-│   │   └── StatusBadge.jsx    # coloured badge for Idea / Testing / In use / Rejected
+│   │   ├── StatusBadge.jsx    # coloured badge for Idea / Testing / In use / Rejected
+│   │   └── StatCard.jsx       # one dashboard card (label, value or small table, hint, loading/error)
 │   ├── context/
 │   │   └── AuthContext.jsx    # session + profile; useAuth() gives user, profile, profileLoading, isManager
 │   ├── hooks/
@@ -39,7 +44,8 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │   │   ├── NewUseCase.jsx    # /use-cases/new
 │   │   ├── UseCaseDetail.jsx # /use-cases/:id: details, read-only status + comment, Edit, Delete
 │   │   ├── EditUseCase.jsx   # /use-cases/:id/edit
-│   │   └── Review.jsx        # /review (managers): all use cases, status + department filters
+│   │   ├── Review.jsx        # /review (managers): all use cases, status + department filters
+│   │   └── Dashboard.jsx     # /dashboard (managers): company-wide cards, one shared use_cases load
 │   ├── App.jsx               # routes
 │   ├── main.jsx              # entry point (BrowserRouter)
 │   └── index.css             # Tailwind import
@@ -50,6 +56,8 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │       ├── 0003_rls.sql               # grants + RLS policies
 │       ├── 0004_seed_departments.sql  # Sales, Marketing, Finance, HR, IT
 │       └── 0005_require_use_case_problem.sql  # use_cases.problem required (not null, not blank)
+├── scripts/
+│   └── seed-sample-data.mjs  # npm run seed: 17 sample use cases via supabase-js + anon key
 ├── .env.example              # template for .env (no values)
 ├── index.html
 ├── vite.config.js
@@ -63,7 +71,30 @@ npm install          # install dependencies
 cp .env.example .env # then fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev          # dev server at http://localhost:5173
 npm run build        # production build into dist/
+npm run seed         # optional: add the 17 sample use cases (see "Sample data")
 ```
+
+## Sample data
+
+Sample data is not part of the schema, so it is not a migration. `scripts/seed-sample-data.mjs` adds 17 realistic use cases through the API, exactly like the app: it reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env` and logs in with supabase-js, so RLS and the guard triggers apply. It never uses the `service_role` key.
+
+- **Re-run:** `npm run seed` (or `node scripts/seed-sample-data.mjs`). Safe to run again: titles that already exist (any user) are skipped, and existing rows are never changed.
+- **Needs** these users, signed up through the app: `employee1@test.com` / `test1234`, `employee2@test.com` / `test1234`, `manager@demo.com` / `Manager123!` (role `manager`). Other passwords can be passed with `SEED_EMPLOYEE1_PASSWORD`, `SEED_EMPLOYEE2_PASSWORD`, `SEED_MANAGER_PASSWORD`.
+- **Steps:** as the manager it reads existing titles; as each user it inserts their missing use cases (the guard trigger saves them as 'Idea' without a comment); then as the manager it sets `status` + `manager_comment` on the rows inserted in that run.
+- **What the 17 rows add to the dashboard:** 46.5 h/week in use; statuses Idea 2 / Testing 3 / In use 10 / Rejected 2; In-use hours by department IT 15, Finance 10.5, Marketing 8.5, Sales 7, HR 5.5; tools ChatGPT 5, Claude 4, Copilot 3, Gemini 3, Other 2. All 5 departments, AI tools and statuses are used.
+
+## Claude Code skills
+
+- **`new-dashboard-card`** (`.claude/skills/new-dashboard-card/SKILL.md`): adds ONE number/card to the manager dashboard (`src/pages/Dashboard.jsx` + `src/components/StatCard.jsx`, created on first use). Use it with `/new-dashboard-card <what the card should show>`. Key rule: hours-saved totals count only use cases with status `'In use'`.
+
+## Dashboard cards
+
+`/dashboard` loads `use_cases` once (read-only) and each card is computed from those rows in `Dashboard.jsx`.
+
+- **Hours saved per week:** sum of `hours_saved_per_week` over use cases with status `'In use'` only.
+- **Use cases per status:** count of all use cases for each of Idea, Testing, In use, Rejected (zeros shown), plus the total.
+- **Hours saved per week by department:** table of `hours_saved_per_week` summed per department over `'In use'` use cases only; every department is listed (0 if none), "No department" is added when such use cases save hours; highest first.
+- **Most used AI tools:** count of use cases (all statuses) per `ai_tool`, every tool listed, sorted highest first.
 
 ## Routes
 
@@ -72,6 +103,7 @@ npm run build        # production build into dist/
 - The employee pages always filter on `user_id = <logged-in user>`. Managers can read everyone's rows through RLS, but "My use cases" shows only their own.
 - Employee forms send only `title`, `problem`, `ai_tool`, `department_id`, `hours_saved_per_week` (plus `user_id` on insert). They never send `status` or `manager_comment`.
 - `/review`: managers only (`<ManagerRoute />` inside `<ProtectedRoute />`; others -> `/use-cases`). The "Review" nav link shows only when `profile.role = 'manager'`. Filters are kept in the URL (`?status=…&department=<uuid>`). Saving a review sends only `status` and `manager_comment`. Hiding the page is UX only: RLS and the guard trigger are the real protection.
+- `/dashboard`: managers only (same `<ManagerRoute />` block as `/review`). The "Dashboard" nav link sits next to "Review" and shows only for managers. Read-only: it never writes to the database.
 - **Demo manager account** (shown on the login page): `manager@demo.com` / `Manager123!`. It is a normal Supabase user whose `role` was set to `manager` by hand in the dashboard.
 - `/` and unknown paths -> `/use-cases`.
 
