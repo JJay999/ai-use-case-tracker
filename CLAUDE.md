@@ -55,8 +55,9 @@ Employees log how they use AI at work. A manager reviews each use case (status +
 │       ├── 0002_triggers.sql          # is_manager(), sign-up, updated_at, column guards
 │       ├── 0003_rls.sql               # grants + RLS policies
 │       ├── 0004_seed_departments.sql  # Sales, Marketing, Finance, HR, IT
-│       ├── 0005_require_use_case_problem.sql  # use_cases.problem required (not null, not blank)
-│       └── 0006_sample_data.sql       # 17 sample use cases for the dashboard (needs the 3 sample users)
+│       └── 0005_require_use_case_problem.sql  # use_cases.problem required (not null, not blank)
+├── scripts/
+│   └── seed-sample-data.mjs  # npm run seed: 17 sample use cases via supabase-js + anon key
 ├── .env.example              # template for .env (no values)
 ├── index.html
 ├── vite.config.js
@@ -70,7 +71,17 @@ npm install          # install dependencies
 cp .env.example .env # then fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev          # dev server at http://localhost:5173
 npm run build        # production build into dist/
+npm run seed         # optional: add the 17 sample use cases (see "Sample data")
 ```
+
+## Sample data
+
+Sample data is not part of the schema, so it is not a migration. `scripts/seed-sample-data.mjs` adds 17 realistic use cases through the API, exactly like the app: it reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env` and logs in with supabase-js, so RLS and the guard triggers apply. It never uses the `service_role` key.
+
+- **Re-run:** `npm run seed` (or `node scripts/seed-sample-data.mjs`). Safe to run again: titles that already exist (any user) are skipped, and existing rows are never changed.
+- **Needs** these users, signed up through the app: `employee1@test.com` / `test1234`, `employee2@test.com` / `test1234`, `manager@demo.com` / `Manager123!` (role `manager`). Other passwords can be passed with `SEED_EMPLOYEE1_PASSWORD`, `SEED_EMPLOYEE2_PASSWORD`, `SEED_MANAGER_PASSWORD`.
+- **Steps:** as the manager it reads existing titles; as each user it inserts their missing use cases (the guard trigger saves them as 'Idea' without a comment); then as the manager it sets `status` + `manager_comment` on the rows inserted in that run.
+- **What the 17 rows add to the dashboard:** 46.5 h/week in use; statuses Idea 2 / Testing 3 / In use 10 / Rejected 2; In-use hours by department IT 15, Finance 10.5, Marketing 8.5, Sales 7, HR 5.5; tools ChatGPT 5, Claude 4, Copilot 3, Gemini 3, Other 2. All 5 departments, AI tools and statuses are used.
 
 ## Claude Code skills
 
@@ -113,7 +124,6 @@ All ids and foreign keys are `uuid`. Table ids default to `gen_random_uuid()`.
 ## Database security (how the rules are enforced)
 
 - **Apply migrations** by running the files in `supabase/migrations/` in number order in the Supabase SQL editor. Each file is safe to run again.
-- **Sample data (`0006_sample_data.sql`):** the file has no SQL comments on purpose (the Supabase SQL editor failed on the commented version), so its explanation lives here. Run it by hand in the SQL editor (as `postgres`) after 0001–0005, with nothing highlighted, so the whole file runs. The column guard trigger only applies to app requests (`authenticated`/`anon`), which is why it can set `status` and `manager_comment`. Step 1 (`do $$ … $$`) checks that the three users exist in `auth.users` with a profile and stops otherwise. Step 2 inserts the rows, looking up users by email and departments by name; the `where not exists` on `title` makes re-runs skip existing rows. Text values contain no apostrophes. It adds 17 use cases spread over `employee1@test.com`, `employee2@test.com` and `manager@demo.com` (looked up in `auth.users`), all 5 departments, all AI tools and statuses (10 'In use'). Sign those users up through the app first; the file stops with an error naming any user or profile that is missing. Rows whose title already exists are skipped. What these rows add to the dashboard (on top of any other use cases): 46.5 h/week in use; statuses Idea 2 / Testing 3 / In use 10 / Rejected 2; by department IT 15, Finance 10.5, Marketing 8.5, Sales 7, HR 5.5; tools ChatGPT 5, Claude 4, Copilot 3, Gemini 3, Other 2.
 - **Sign-up:** trigger `on_auth_user_created` (on `auth.users`) creates the profile from the sign-up data `full_name` and `department_id` (a department uuid as text; a missing or unknown one is saved as empty); `role` is always `'employee'`. The frontend passes these in `supabase.auth.signUp({ email, password, options: { data: { full_name, department_id } } })`.
 - **`public.is_manager()`:** helper used by policies and triggers.
 - **RLS:**
