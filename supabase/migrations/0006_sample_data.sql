@@ -1,15 +1,3 @@
--- 0006_sample_data.sql
--- Sample use cases so the manager dashboard shows real numbers.
--- Run by hand in the Supabase SQL editor (as postgres), after 0001-0005.
--- The column guard trigger only applies to app requests (authenticated/anon),
--- so status and manager_comment can be set here.
---
--- Needs these users to exist (signed up through the app, so they have a profile):
---   employee1@test.com, employee2@test.com, manager@demo.com
--- Safe to run more than once: a row is skipped when a use case with the same title exists.
-
--- 1. Stop with a clear message if a user or their profile is missing
---    (otherwise their rows would be skipped without notice).
 do $$
 declare
   missing text;
@@ -30,7 +18,6 @@ begin
 end
 $$;
 
--- 2. The sample use cases. Users and departments are looked up by email and name.
 insert into public.use_cases
   (user_id, title, problem, ai_tool, department_id, hours_saved_per_week,
    status, manager_comment, created_at)
@@ -46,7 +33,6 @@ select
   now() - make_interval(days => v.days_ago)
 from (
   values
-    -- In use
     ('employee1@test.com', 'Sales', 'Drafting follow-up emails after client calls',
      'Writing a personal follow-up email after every sales call took 10-15 minutes each.',
      'ChatGPT', 4.0, 'In use',
@@ -88,7 +74,6 @@ from (
      'ChatGPT', 3.0, 'In use',
      'Approved. Only use the anonymised export.', 18),
 
-    -- Testing
     ('employee1@test.com', 'Sales', 'Preparing call briefs from public company news',
      'Researching a prospect before a first call took about 30 minutes.',
      'Gemini', 2.0, 'Testing',
@@ -102,7 +87,6 @@ from (
      'Other', 4.0, 'Testing',
      'Testing with DeepL. A native speaker must review before publishing.', 8),
 
-    -- Idea (not reviewed yet, so no comment)
     ('employee1@test.com', 'HR', 'Drafting onboarding plans for new hires',
      'Every new hire needs a first-week plan and managers write each one from scratch.',
      'Claude', 2.0, 'Idea', null, 5),
@@ -110,7 +94,6 @@ from (
      'The CRM has many duplicate contacts with slightly different spellings.',
      'ChatGPT', 1.5, 'Idea', null, 3),
 
-    -- Rejected
     ('employee2@test.com', 'Finance', 'Uploading payroll files for analysis',
      'Analysing salary trends across departments takes a lot of spreadsheet work.',
      'ChatGPT', 3.0, 'Rejected',
